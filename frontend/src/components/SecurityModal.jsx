@@ -5,37 +5,37 @@ const SECTIONS = [
     icon: Lock,
     title: 'AES-256-GCM Encryption',
     color: 'text-sand-400',
-    desc: 'Every message is encrypted on your device before it leaves. We use AES-256-GCM — the same standard used by banks and governments — via your browser\'s built-in Web Crypto API.',
+    desc: 'Messages are encrypted in your browser using AES-256-GCM via the Web Crypto API with a fresh 96-bit IV per message.',
   },
   {
     icon: Hash,
     title: 'Key in the Link',
     color: 'text-sand-400',
-    desc: 'The encryption key is embedded in the URL after the # symbol (the "hash fragment"). Browsers never send this part to the server, so the key stays between you and whoever you share the link with.',
+    desc: 'The symmetric key is placed in the URL hash fragment (#key=...). Browsers do not include hash fragments in HTTP requests to the server.',
   },
   {
     icon: Server,
-    title: 'Zero-Knowledge Server',
+    title: 'Stateless Ciphertext Relay',
     color: 'text-sand-400',
-    desc: 'The server only relays opaque encrypted blobs. It never sees your plaintext messages, never stores them, and never has access to encryption keys. Message logging is completely disabled.',
+    desc: 'The Node.js relay forwards encrypted payloads between connected sockets without persisting message text. It still observes room IDs, timestamps, ciphertext size, and client IPs for rate limiting.',
   },
   {
     icon: Flame,
-    title: 'Ephemeral by Design',
+    title: 'Ephemeral Rooms',
     color: 'text-sand-400',
-    desc: 'Rooms auto-delete when both users leave or after the configured TTL. There are no databases, no message history, no backups. Once gone, messages are irrecoverable.',
+    desc: 'Room state expires after the selected TTL or when all participants disconnect.',
   },
   {
     icon: Eye,
-    title: 'No Tracking',
+    title: 'No Accounts Required',
     color: 'text-sand-600',
-    desc: 'No accounts, no cookies, no analytics, no fingerprinting. We don\'t know who you are, what you said, or that you were ever here.',
+    desc: 'Rooms use generated 6-character codes and random animal/adjective labels with no user registration.',
   },
   {
     icon: Shield,
-    title: 'Open & Auditable',
+    title: 'Client-Side Verification',
     color: 'text-sand-400',
-    desc: 'All encryption happens in client-side JavaScript you can inspect. Open your browser\'s DevTools, read the source, and verify the security claims yourself.',
+    desc: 'Encryption and decryption run in browser JavaScript (frontend/src/utils/crypto.js), assuming you trust the host serving the frontend bundle.',
   },
 ];
 
@@ -84,8 +84,7 @@ export default function SecurityModal({ onClose }) {
 
         <div className="mt-6 rounded-xl bg-burgundy-950/20 border border-sand-400/10 px-4 py-3">
           <p className="text-xs text-sand-700/60 leading-relaxed">
-            <strong>Bottom line:</strong> Even if someone intercepted every packet between you and the server,
-            they'd see nothing but random noise. Only someone with the shared link can read your messages.
+            <strong>Boundary:</strong> The relay cannot read encrypted message contents, but it still sees room metadata and IP addresses, and there is no out-of-band key rotation or identity verification.
           </p>
         </div>
       </div>

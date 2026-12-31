@@ -123,7 +123,7 @@ export default function Home() {
             Ephemeral Encrypted Chat
           </p>
           <p className="mt-3 text-sand-900/50 text-sm leading-relaxed max-w-xs mx-auto">
-            Your messages vanish into thin air. No accounts. No tracking. No traces.
+            Browser-side AES-256-GCM encrypted rooms with automatic TTL expiry.
           </p>
         </div>
 
