@@ -29,12 +29,13 @@ function rateLimit(req, res, next) {
 }
 
 // Periodically clean old rate-limit entries
-setInterval(() => {
+const rateCleanupTimer = setInterval(() => {
   const cutoff = Date.now() - RATE_WINDOW_MS * 2;
   for (const [ip, ts] of rateMap) {
     if (ts < cutoff) rateMap.delete(ip);
   }
 }, 60_000);
+rateCleanupTimer.unref?.();
 
 /* ── Routes ──────────────────────────────────────────────── */
 
@@ -56,6 +57,9 @@ router.post('/room', rateLimit, async (req, res) => {
 
 router.get('/room/:id', async (req, res) => {
   try {
+    if (!/^[0-9A-Z]{3}-[0-9A-Z]{3}$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid room ID format' });
+    }
     const exists = await store.roomExists(req.params.id);
     if (!exists) {
       return res.status(404).json({ error: 'Room not found or expired' });

@@ -48,14 +48,18 @@ export default function setupSockets(io) {
 
     /* ── Join room ─────────────────────────────────────── */
     socket.on('join-room', async (roomId, cb) => {
+      const ack = typeof cb === 'function' ? cb : () => {};
       try {
+        if (typeof roomId !== 'string' || !/^[0-9A-Z]{3}-[0-9A-Z]{3}$/.test(roomId)) {
+          return ack({ error: 'Invalid room ID' });
+        }
         if (!(await store.roomExists(roomId))) {
-          return cb({ error: 'Room not found or expired' });
+          return ack({ error: 'Room not found or expired' });
         }
 
         const current = roomSockets.get(roomId)?.size ?? 0;
         if (current >= 2) {
-          return cb({ error: 'Room is full (max 2 users)' });
+          return ack({ error: 'Room is full (max 2 users)' });
         }
 
         // Leave previous room if any
@@ -86,24 +90,27 @@ export default function setupSockets(io) {
         }
 
         socket.to(roomId).emit('user-joined', { label, count });
-        cb({ success: true, label, userCount: count, peerLabel });
+        ack({ success: true, label, userCount: count, peerLabel });
       } catch (err) {
         console.error('[ws] join-room error:', err);
-        cb({ error: 'Server error' });
+        ack({ error: 'Server error' });
       }
     });
 
     /* ── Encrypted message relay ───────────────────────── */
     socket.on('chat-message', (data) => {
       const roomId = socketRoom.get(socket.id);
-      if (!roomId) return;
+      if (!roomId || !data || typeof data !== 'object') return;
+      if (typeof data.encrypted !== 'string' || typeof data.iv !== 'string') return;
+      if (!data.encrypted || !data.iv || data.encrypted.length > MAX_PAYLOAD || data.iv.length > 128) {
+        return;
+      }
       if (isRateLimited(socket.id)) return;
-      if (data.encrypted?.length > MAX_PAYLOAD) return;
 
       socket.to(roomId).emit('chat-message', {
         encrypted: data.encrypted,
         iv: data.iv,
-        id: data.id,
+        id: typeof data.id === 'string' || typeof data.id === 'number' ? data.id : undefined,
         timestamp: Date.now(),
         label: socketLabel.get(socket.id),
         burn: !!data.burn,
@@ -116,7 +123,7 @@ export default function setupSockets(io) {
       if (!roomId) return;
       socket.to(roomId).emit('typing', {
         label: socketLabel.get(socket.id),
-        isTyping,
+        isTyping: Boolean(isTyping),
       });
     });
 
@@ -124,6 +131,7 @@ export default function setupSockets(io) {
     socket.on('message-seen', (messageId) => {
       const roomId = socketRoom.get(socket.id);
       if (!roomId) return;
+      if (typeof messageId !== 'string' && typeof messageId !== 'number') return;
       socket.to(roomId).emit('message-seen', messageId);
     });
 

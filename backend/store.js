@@ -49,11 +49,14 @@ class Store {
         JSON.stringify(data)
       );
     } else {
+      const prevTimer = this.timers.get(roomId);
+      if (prevTimer) clearTimeout(prevTimer);
       this.memory.set(roomId, data);
       const timer = setTimeout(() => {
         this.memory.delete(roomId);
         this.timers.delete(roomId);
       }, ttlSeconds * 1000);
+      timer.unref?.();
       this.timers.set(roomId, timer);
     }
   }
